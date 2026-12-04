@@ -74,7 +74,7 @@ api.interceptors.response.use(
 
 // Auth APIs
 export const authAPI = {
-  login: (username, password) => api.post('/auth/login', { username, password }),
+  login: (username, password, expectedRole) => api.post('/auth/login', { username, password, expectedRole }),
   me: () => api.get('/auth/me'),
   logout: () => api.post('/auth/logout'),
   contactSuperAdmin: (data) => api.post('/auth/contact-super-admin', data),

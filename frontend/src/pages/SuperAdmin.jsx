@@ -193,10 +193,7 @@ const SuperAdmin = () => {
         finalPassword
       );
 
-      const responsePassword = response.data?.newPassword || finalPassword;
       console.log('📥 Response:', response.data);
-
-      toast.success('✅ Password reset successfully! New password: ' + responsePassword, { duration: 10000 });
       setShowResetPassword(false);
 
       setResetPasswordData({

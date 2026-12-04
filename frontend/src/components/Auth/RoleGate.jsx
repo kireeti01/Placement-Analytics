@@ -20,7 +20,7 @@ const RoleGate = () => {
     message: ''
   });
 
-  const handleLogin = async (e) => {
+  const handleLogin = async (e, expectedRole) => {
     e.preventDefault();
     setLoginError('');
     setLoading(true);
@@ -28,10 +28,10 @@ const RoleGate = () => {
     const username = document.getElementById('loginUser')?.value?.trim() || '';
     const password = document.getElementById('loginPass')?.value?.trim() || '';
     
-    console.log('🔑 Login attempt:', { username });
+    console.log('🔑 Login attempt:', { username, expectedRole });
     
     try {
-      const response = await authAPI.login(username, password);
+      const response = await authAPI.login(username, password, expectedRole);
       console.log('✅ Login response:', response.data);
       
       const data = response?.data;
@@ -40,10 +40,15 @@ const RoleGate = () => {
       }
       
       const { token, user, college, role } = data;
+      const userRole = role || user.role;
+
+      if (expectedRole && userRole !== expectedRole) {
+        throw new Error('Invalid credentials');
+      }
       
       // Store everything
       localStorage.setItem('token', token);
-      localStorage.setItem('role', role || user.role || 'guest');
+      localStorage.setItem('role', userRole || 'guest');
       localStorage.setItem('username', user.username || username);
       
       if (college) {
@@ -59,7 +64,6 @@ const RoleGate = () => {
       toast.success('Welcome ' + (user.username || username) + '!');
       
       // Navigate based on role
-      const userRole = role || user.role;
       if (userRole === 'super_admin') {
         navigate('/super-admin/colleges');
       } else if (userRole === 'admin') {
@@ -74,7 +78,6 @@ const RoleGate = () => {
       console.error('❌ Login error:', error);
       const errorMsg = error.response?.data?.error || error.message || 'Invalid username or password';
       setLoginError(errorMsg);
-      toast.error(errorMsg);
     } finally {
       setLoading(false);
     }
@@ -152,7 +155,7 @@ const RoleGate = () => {
             </div>
           )}
           
-          <form onSubmit={handleLogin}>
+          <form onSubmit={(e) => handleLogin(e, 'super_admin')}>
             <div className="form-group" style={{ textAlign: 'left', marginBottom: '16px' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--primary)', marginBottom: '8px' }}>Username</label>
               <input 
@@ -210,7 +213,7 @@ const RoleGate = () => {
             </div>
           )}
           
-          <form onSubmit={handleLogin}>
+          <form onSubmit={(e) => handleLogin(e, 'admin')}>
             <div className="form-group" style={{ textAlign: 'left', marginBottom: '16px' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--primary)', marginBottom: '8px' }}>Username</label>
               <input 

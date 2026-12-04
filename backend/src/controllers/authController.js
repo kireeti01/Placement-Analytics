@@ -1,15 +1,20 @@
-﻿const { User, College, AdminAccount } = require('../models');
+const { User, College, AdminAccount } = require('../models');
 const { generateToken } = require('../config/auth');
 const { sendSupportRequestEmail } = require('../services/emailService');
 
 exports.login = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { username, password, expectedRole } = req.body;
 
-    console.log('Login attempt:', { username });
+    console.log('Login attempt:', { username, expectedRole });
 
     if (!username || !password) {
       return res.status(400).json({ error: 'Username and password required' });
+    }
+
+    const allowedExpectedRoles = ['admin', 'super_admin'];
+    if (expectedRole !== undefined && expectedRole !== null && !allowedExpectedRoles.includes(expectedRole)) {
+      return res.status(400).json({ error: 'Invalid login role specified' });
     }
 
     // FIRST: Check if user exists in AdminAccount table (for college admins)
@@ -24,6 +29,11 @@ exports.login = async (req, res) => {
       const isValid = await adminAccount.validatePassword(password);
       if (!isValid) {
         console.log('❌ Password validation failed for AdminAccount');
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+
+      if (expectedRole && expectedRole !== 'admin') {
+        console.log(`❌ Role mismatch: expected ${expectedRole}, found admin`);
         return res.status(401).json({ error: 'Invalid credentials' });
       }
 
@@ -66,6 +76,11 @@ exports.login = async (req, res) => {
 
       if (!user.is_active) {
         return res.status(401).json({ error: 'Account is inactive' });
+      }
+
+      if (expectedRole && user.role !== expectedRole) {
+        console.log(`❌ Role mismatch: expected ${expectedRole}, found ${user.role}`);
+        return res.status(401).json({ error: 'Invalid credentials' });
       }
 
       // Update last login
